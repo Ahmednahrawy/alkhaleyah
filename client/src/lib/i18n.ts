@@ -51,6 +51,8 @@ type CopyShape = {
     quickAddedLabel: string;
     checkoutNowLabel: string;
     slideCartBtnAria: string;
+    slideThumbAria: string;
+    galleryAria: string;
   };
   introStrip: [string, string, string];
   rangeSection: {
@@ -575,6 +577,8 @@ export const translations: Record<Language, CopyShape> = {
       quickAddedLabel: "Added",
       checkoutNowLabel: "Order now",
       slideCartBtnAria: "Quick add to cart",
+      slideThumbAria: "Show spread photo",
+      galleryAria: "Featured spread photos",
     },
     introStrip: [
       "Food, at the heart of every day.",
@@ -1218,6 +1222,8 @@ export const translations: Record<Language, CopyShape> = {
       quickAddedLabel: "أُضيف",
       checkoutNowLabel: "أتمم الطلب",
       slideCartBtnAria: "إضافة سريعة للسلة",
+      slideThumbAria: "عرض الصورة",
+      galleryAria: "صور التشكيلة الرئيسية",
     },
     introStrip: [
       "الغذاء، في قلب كل يوم.",

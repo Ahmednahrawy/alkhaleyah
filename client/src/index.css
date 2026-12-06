@@ -250,6 +250,55 @@ img { display: block; width: 100%; }
   z-index: 2;
   background: linear-gradient(90deg, #ebf2ea 0%, rgba(235, 242, 234, .28) 18%, transparent 40%);
 }
+.hero-image .dynamic-slider-nav {
+  top: 44%;
+  width: 34px;
+  height: 34px;
+  opacity: .84;
+}
+.hero-thumb-rail {
+  position: absolute;
+  top: 16px;
+  inset-inline-start: 16px;
+  max-width: calc(100% - 86px);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 10px;
+  background: rgba(14, 34, 24, .58);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, .2);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.hero-thumb-rail::-webkit-scrollbar { display: none; }
+.hero-thumb-btn {
+  width: 44px;
+  height: 32px;
+  flex-shrink: 0;
+  padding: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  background: rgba(255, 255, 255, .1);
+  opacity: .74;
+  cursor: pointer;
+  transition: opacity .16s ease, border-color .16s ease, transform .16s ease;
+}
+.hero-thumb-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.hero-thumb-btn:hover { opacity: .96; }
+.hero-thumb-btn.is-active {
+  opacity: 1;
+  border-color: #ebd397;
+  transform: translateY(-1px);
+}
 .hero-cart-fab {
   position: absolute;
   top: 16px;
@@ -2822,8 +2871,16 @@ img { display: block; width: 100%; }
   .brand-name { font-size: 19px; }
   .hero { min-height: initial; height: auto; max-height: none; display: flex; flex-direction: column; }
   .hero-copy { padding: 40px 6% 32px; }
-  .hero-image { height: 350px; min-height: 330px; width: 100%; }
+  .hero-image { height: 375px; min-height: 355px; width: 100%; }
   .hero-image::after { background: linear-gradient(180deg, #ebf2ea 0%, rgba(235, 242, 234, .2) 22%, transparent 45%); }
+  .hero-thumb-rail {
+    top: 12px;
+    inset-inline-start: 12px;
+    max-width: calc(100% - 68px);
+    padding: 4px;
+    gap: 5px;
+  }
+  .hero-thumb-btn { width: 38px; height: 28px; }
   .hero-cart-fab { top: 12px; inset-inline-end: 12px; width: 40px; height: 40px; }
   .hero-slide-spotlight { padding: 30px 12px 12px; gap: 8px; }
   .hero-spotlight-items {

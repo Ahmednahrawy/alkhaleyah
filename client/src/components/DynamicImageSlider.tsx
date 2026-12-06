@@ -10,6 +10,8 @@ export function DynamicImageSlider({
   className = "",
   intervalMs = 3800,
   showControls = true,
+  showBars = true,
+  activeIndex: controlledIndex,
   onSlideChange,
 }: {
   images: string[];
@@ -18,6 +20,8 @@ export function DynamicImageSlider({
   className?: string;
   intervalMs?: number;
   showControls?: boolean;
+  showBars?: boolean;
+  activeIndex?: number;
   onSlideChange?: (index: number) => void;
 }) {
   const { lang } = useLanguage();
@@ -28,8 +32,9 @@ export function DynamicImageSlider({
   const onSlideChangeRef = useRef(onSlideChange);
   onSlideChangeRef.current = onSlideChange;
 
+  const isControlled = controlledIndex !== undefined;
   const [failedUrls, setFailedUrls] = useState<string[]>([]);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [internalIndex, setInternalIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const [isInViewport, setIsInViewport] = useState(true);
@@ -40,8 +45,10 @@ export function DynamicImageSlider({
 
   useEffect(() => {
     setFailedUrls([]);
-    setActiveIndex(0);
-  }, [imagesKey]);
+    if (!isControlled) {
+      setInternalIndex(0);
+    }
+  }, [imagesKey, isControlled]);
 
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return;
@@ -91,12 +98,23 @@ export function DynamicImageSlider({
     return images.filter((src) => Boolean(src) && !failedSet.has(src));
   }, [images, failedUrls]);
 
+  const rawIndex = isControlled ? controlledIndex : internalIndex;
   const safeIndex =
-    activeImages.length > 0 ? activeIndex % activeImages.length : 0;
+    activeImages.length > 0 ? rawIndex % activeImages.length : 0;
 
   useEffect(() => {
-    onSlideChangeRef.current?.(safeIndex);
-  }, [safeIndex]);
+    if (!isControlled) {
+      onSlideChangeRef.current?.(safeIndex);
+    }
+  }, [safeIndex, isControlled]);
+
+  const commitIndex = (nextIndex: number) => {
+    if (isControlled) {
+      onSlideChangeRef.current?.(nextIndex);
+    } else {
+      setInternalIndex(nextIndex);
+    }
+  };
 
   useEffect(() => {
     if (
@@ -111,7 +129,11 @@ export function DynamicImageSlider({
     }
 
     const timer = window.setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % activeImages.length);
+      if (isControlled) {
+        onSlideChangeRef.current?.((safeIndex + 1) % activeImages.length);
+      } else {
+        setInternalIndex((prev) => (prev + 1) % activeImages.length);
+      }
     }, intervalMs);
 
     return () => window.clearInterval(timer);
@@ -123,15 +145,15 @@ export function DynamicImageSlider({
     isPageVisible,
     prefersReducedMotion,
     intervalMs,
+    isControlled,
+    safeIndex,
   ]);
 
   const handleStep = (delta: number, e: MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
     e.stopPropagation();
     if (activeImages.length <= 1) return;
-    setActiveIndex(
-      (prev) => (prev + delta + activeImages.length) % activeImages.length
-    );
+    commitIndex((safeIndex + delta + activeImages.length) % activeImages.length);
   };
 
   const handleSelectIndex = (
@@ -140,7 +162,7 @@ export function DynamicImageSlider({
   ) => {
     e.preventDefault();
     e.stopPropagation();
-    setActiveIndex(idx);
+    commitIndex(idx);
   };
 
   const rootClassName = ["dynamic-slider", className].filter(Boolean).join(" ");
@@ -217,22 +239,24 @@ export function DynamicImageSlider({
             <ChevronRight size={16} aria-hidden="true" />
           </button>
 
-          <div className="dynamic-slider-bars" role="group" aria-label={alt}>
-            {activeImages.map((_, idx) => (
-              <button
-                key={`slide-bar-${idx}`}
-                type="button"
-                className={
-                  idx === safeIndex
-                    ? "dynamic-slider-bar is-active"
-                    : "dynamic-slider-bar"
-                }
-                onClick={(e) => handleSelectIndex(idx, e)}
-                aria-label={`${idx + 1} / ${activeImages.length}`}
-                aria-pressed={idx === safeIndex}
-              />
-            ))}
-          </div>
+          {showBars && (
+            <div className="dynamic-slider-bars" role="group" aria-label={alt}>
+              {activeImages.map((_, idx) => (
+                <button
+                  key={`slide-bar-${idx}`}
+                  type="button"
+                  className={
+                    idx === safeIndex
+                      ? "dynamic-slider-bar is-active"
+                      : "dynamic-slider-bar"
+                  }
+                  onClick={(e) => handleSelectIndex(idx, e)}
+                  aria-label={`${idx + 1} / ${activeImages.length}`}
+                  aria-pressed={idx === safeIndex}
+                />
+              ))}
+            </div>
+          )}
         </>
       )}
     </div>

@@ -38,13 +38,27 @@ import {
 } from "@/lib/catalog";
 import { translations } from "@/lib/i18n";
 import heroPrimaryImg from "@/assets/images/alkhaleyah_hero_1795293710991.jpg";
+import heroDatesHospitalityImg from "@/assets/images/hero_dates_hospitality_1796599373677.jpg";
+import heroOlivesGroveImg from "@/assets/images/hero_olives_grove_1796599373286.jpg";
+import heroHoneyMolassesImg from "@/assets/images/hero_honey_molasses_1796599374578.jpg";
 import heroAltPantryImg from "@/assets/images/hero_alt_pantry_1795505389159.jpg";
 import heroAltTableImg from "@/assets/images/hero_alt_table_1795505389521.jpg";
+import heroBlackHoneySpreadImg from "@/assets/images/alkhaleyah_black_honey_1795340752261.jpg";
+import heroDateSyrupSpreadImg from "@/assets/images/alkhaleyah_date_syrup_1795340751834.jpg";
 import storyPrimaryImg from "@/assets/images/alkhaleyah_olive_oil_1795293711836.jpg";
 import storyAltHarvestImg from "@/assets/images/story_alt_harvest_1795505389016.jpg";
 import storyAltCraftImg from "@/assets/images/story_alt_craft_1795505389525.jpg";
 
-const HERO_IMAGES = [heroPrimaryImg, heroAltPantryImg, heroAltTableImg];
+const HERO_IMAGES = [
+  heroPrimaryImg,
+  heroDatesHospitalityImg,
+  heroOlivesGroveImg,
+  heroHoneyMolassesImg,
+  heroAltPantryImg,
+  heroAltTableImg,
+  heroBlackHoneySpreadImg,
+  heroDateSyrupSpreadImg,
+];
 const STORY_IMAGES = [storyPrimaryImg, storyAltHarvestImg, storyAltCraftImg];
 
 const HERO_SLIDE_SPOTLIGHTS: Array<
@@ -56,6 +70,21 @@ const HERO_SLIDE_SPOTLIGHTS: Array<
     { rangeSlug: "dates", subcategoryId: "medjool-dates" },
   ],
   [
+    { rangeSlug: "dates", subcategoryId: "medjool-dates" },
+    { rangeSlug: "dates", subcategoryId: "sukkary-dates" },
+    { rangeSlug: "date-syrup", subcategoryId: "pure-date-dibs" },
+  ],
+  [
+    { rangeSlug: "olive-oil", subcategoryId: "extra-virgin-cold-press" },
+    { rangeSlug: "olives", subcategoryId: "green-table-olives" },
+    { rangeSlug: "olives", subcategoryId: "kalamata-black-olives" },
+  ],
+  [
+    { rangeSlug: "honey", subcategoryId: "sidr-honey" },
+    { rangeSlug: "honey", subcategoryId: "raw-honeycomb" },
+    { rangeSlug: "black-honey", subcategoryId: "upper-egypt-black-honey" },
+  ],
+  [
     { rangeSlug: "honey", subcategoryId: "raw-honeycomb" },
     { rangeSlug: "olives", subcategoryId: "herb-marinated-olives" },
     { rangeSlug: "dates", subcategoryId: "sukkary-dates" },
@@ -64,6 +93,16 @@ const HERO_SLIDE_SPOTLIGHTS: Array<
     { rangeSlug: "honey", subcategoryId: "mountain-wildflower" },
     { rangeSlug: "dates", subcategoryId: "medjool-dates" },
     { rangeSlug: "olive-oil", subcategoryId: "early-harvest-unfiltered" },
+  ],
+  [
+    { rangeSlug: "black-honey", subcategoryId: "upper-egypt-black-honey" },
+    { rangeSlug: "black-honey", subcategoryId: "extra-thick-black-honey" },
+    { rangeSlug: "date-syrup", subcategoryId: "dark-roast-dibs" },
+  ],
+  [
+    { rangeSlug: "date-syrup", subcategoryId: "pure-date-dibs" },
+    { rangeSlug: "dates", subcategoryId: "siwi-dates" },
+    { rangeSlug: "dates", subcategoryId: "ajwa-dates" },
   ],
 ];
 
@@ -210,10 +249,46 @@ export default function Home() {
               images={HERO_IMAGES}
               alt={t.hero.imageAria}
               loading="eager"
-              showControls={false}
-              intervalMs={4600}
+              showControls={true}
+              showBars={false}
+              intervalMs={4200}
+              activeIndex={heroSlideIndex}
               onSlideChange={setHeroSlideIndex}
             />
+
+            <div
+              className="hero-thumb-rail"
+              role="group"
+              aria-label={t.hero.galleryAria}
+              data-testid="hero-thumb-rail"
+            >
+              {HERO_IMAGES.map((imgSrc, idx) => {
+                const isActive =
+                  idx === heroSlideIndex % HERO_IMAGES.length;
+                return (
+                  <button
+                    key={`hero-thumb-${idx}`}
+                    type="button"
+                    className={
+                      isActive
+                        ? "hero-thumb-btn is-active"
+                        : "hero-thumb-btn"
+                    }
+                    onClick={() => setHeroSlideIndex(idx)}
+                    aria-label={`${t.hero.slideThumbAria} ${idx + 1} / ${HERO_IMAGES.length}`}
+                    aria-pressed={isActive}
+                  >
+                    <img
+                      src={imgSrc}
+                      alt=""
+                      loading={idx < 4 ? "eager" : "lazy"}
+                      referrerPolicy="no-referrer"
+                      draggable={false}
+                    />
+                  </button>
+                );
+              })}
+            </div>
 
             <button
               type="button"
