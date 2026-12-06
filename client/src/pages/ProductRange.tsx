@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowDown,
   ArrowLeft,
@@ -16,11 +16,13 @@ import { useStore } from "@/contexts/StoreContext";
 import {
   getRangeCopy,
   getRangeImages,
+  getSubcategoryMinPrice,
   matchesSubcategoryFilters,
   type PriceFilterId,
   type WeightFilterId,
 } from "@/lib/catalog";
 import { translations } from "@/lib/i18n";
+import { updatePageMetadata } from "@/lib/seo";
 
 const PRICE_FILTER_IDS: PriceFilterId[] = [
   "all",
@@ -62,6 +64,74 @@ export default function ProductRange() {
     setWeightFilter("all");
   };
 
+  useEffect(() => {
+    setPriceFilter("all");
+    setWeightFilter("all");
+  }, [params?.slug]);
+
+  useEffect(() => {
+    if (!range) return;
+    const categoryCopy = getRangeCopy(range, lang);
+    const brandSuffix = lang === "ar" ? "الخلية" : "Alkhaleyah";
+    const categoryTitle = `${categoryCopy.title} | ${brandSuffix}`;
+    const categoryDescription = categoryCopy.summary || categoryCopy.detail;
+    const categoryPath = `${import.meta.env.BASE_URL}products/${range.slug}`;
+
+    updatePageMetadata({
+      title: categoryTitle,
+      description: categoryDescription,
+      canonicalPath: categoryPath,
+      jsonLdId: "alkhaleyah-category-jsonld",
+      jsonLd: {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: categoryTitle,
+        description: categoryDescription,
+        mainEntity: {
+          "@type": "OfferCatalog",
+          name: categoryCopy.title,
+          itemListElement: range.subcategories.map((sub, idx) => ({
+            "@type": "ListItem",
+            position: idx + 1,
+            item: {
+              "@type": "Product",
+              name: sub[lang].name,
+              description: sub[lang].note,
+              brand: {
+                "@type": "Brand",
+                name: brandSuffix,
+              },
+              offers: {
+                "@type": "AggregateOffer",
+                priceCurrency: "EGP",
+                lowPrice: getSubcategoryMinPrice(sub),
+                offerCount: sub.variants.length,
+              },
+            },
+          })),
+        },
+      },
+    });
+
+    return () => {
+      const defaultTitle =
+        lang === "ar"
+          ? "الخلية | منتجات غذائية لمائدة كل يوم"
+          : "Alkhaleyah | Food Products for Everyday Tables";
+      const defaultDesc =
+        lang === "ar"
+          ? "اكتشف منتجات الخلية الغذائية من العسل الطبيعي والعسل الأسود والتمور والدبس والزيتون وزيت الزيتون البكر."
+          : "Discover Alkhaleyah's food products and explore natural honey, black honey, fine dates, date syrup, cured olives, and extra virgin olive oil.";
+      updatePageMetadata({
+        title: defaultTitle,
+        description: defaultDesc,
+        canonicalPath: import.meta.env.BASE_URL,
+        jsonLdId: "alkhaleyah-category-jsonld",
+        jsonLd: null,
+      });
+    };
+  }, [range, lang]);
+
   if (!range) {
     return (
       <div className="site-shell">
@@ -100,6 +170,27 @@ export default function ProductRange() {
           <span>/</span>
           <span>{copy.title}</span>
         </div>
+        <nav
+          className="category-tabs detail-category-switcher"
+          aria-label={t.productDetail.categorySwitcherLabel}
+        >
+          {ranges.map((item) => {
+            const itemCopy = getRangeCopy(item, lang);
+            const isCurrent = item.slug === range.slug;
+            return (
+              <Link
+                key={item.slug}
+                href={`/products/${item.slug}`}
+                className={
+                  isCurrent ? "category-tab is-active" : "category-tab"
+                }
+                aria-current={isCurrent ? "page" : undefined}
+              >
+                {itemCopy.title}
+              </Link>
+            );
+          })}
+        </nav>
         <div className="detail-layout">
           <div className="detail-copy">
             <p className="eyebrow">

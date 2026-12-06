@@ -3,7 +3,24 @@ import { Quote } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { translations } from "@/lib/i18n";
 
-type TestimonialFilter = "all" | "honey" | "dates";
+type TestimonialFilter =
+  | "all"
+  | "honey"
+  | "black-honey"
+  | "dates"
+  | "date-syrup"
+  | "olives"
+  | "olive-oil";
+
+const TESTIMONIAL_FILTER_KEYS: TestimonialFilter[] = [
+  "all",
+  "honey",
+  "black-honey",
+  "dates",
+  "date-syrup",
+  "olives",
+  "olive-oil",
+];
 
 export function TestimonialsSection() {
   const { lang } = useLanguage();
@@ -35,7 +52,7 @@ export function TestimonialsSection() {
         <div className="section-aside">
           <p>{t.asideBody}</p>
           <div className="testimonials-filters" role="group" aria-label={t.eyebrow}>
-            {(["all", "honey", "dates"] as const).map((key) => (
+            {TESTIMONIAL_FILTER_KEYS.map((key) => (
               <button
                 key={key}
                 type="button"

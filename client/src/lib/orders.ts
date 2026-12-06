@@ -36,6 +36,7 @@ export type TrackedOrder = {
   updatedAt: string;
   notes?: string;
   isSample?: boolean;
+  cloudSynced?: boolean;
 };
 
 export const SAMPLE_ORDERS: TrackedOrder[] = [
@@ -98,6 +99,18 @@ export function createClientReferenceId(): string {
   const timestamp = Date.now().toString(36).toUpperCase();
   const suffix = Math.random().toString(36).slice(2, 4).toUpperCase();
   return `ALK-${timestamp}${suffix}`;
+}
+
+export function isValidPhoneNumber(rawPhone: string): boolean {
+  const trimmed = rawPhone.trim();
+  if (!trimmed) return false;
+  // Normalize Arabic-Indic digits (٠-٩) and Eastern Arabic-Indic digits (۰-۹)
+  const normalized = trimmed
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+  if (!/^[+\d\s\-()./]{7,24}$/.test(normalized)) return false;
+  const digits = normalized.replace(/\D/g, "");
+  return digits.length >= 7 && digits.length <= 15;
 }
 
 export function timestampToIso(value: unknown, fallback = new Date().toISOString()): string {
@@ -292,14 +305,17 @@ export async function recordCartOrder(input: {
     // Graceful fallback when running on static hosting
   }
 
-  await saveOrderToFirestore(finalRecord, {
+  const cloudSynced = await saveOrderToFirestore(finalRecord, {
     fullName: input.customerName.trim() || finalRecord.customerName,
     phone: input.phone,
     email: input.email,
     notes: input.notes,
   });
 
-  return finalRecord;
+  return {
+    ...finalRecord,
+    cloudSynced,
+  };
 }
 
 export async function recordInquiryOrder(input: {
@@ -351,14 +367,17 @@ export async function recordInquiryOrder(input: {
     // Graceful fallback when running on static hosting
   }
 
-  await saveOrderToFirestore(record, {
+  const cloudSynced = await saveOrderToFirestore(record, {
     fullName: input.customerName,
     phone: input.phone,
     email: input.email,
     notes: input.notes,
   });
 
-  return record;
+  return {
+    ...record,
+    cloudSynced,
+  };
 }
 
 export async function lookupTrackedOrder(

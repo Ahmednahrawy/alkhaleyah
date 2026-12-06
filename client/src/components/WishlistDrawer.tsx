@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { Check, Heart, ShoppingBag, Trash2, X } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useCart } from "@/contexts/CartContext";
@@ -12,6 +12,7 @@ import {
   getSubcategoryMinPrice,
 } from "@/lib/catalog";
 import { translations } from "@/lib/i18n";
+import { useFocusTrap } from "@/lib/useFocusTrap";
 
 export function WishlistDrawer() {
   const { items, totalCount, isOpen, closeWishlist, removeItem, clearWishlist } =
@@ -27,22 +28,9 @@ export function WishlistDrawer() {
     Record<string, string>
   >({});
   const [addedKey, setAddedKey] = useState<string | null>(null);
+  const drawerRef = useRef<HTMLElement>(null);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        closeWishlist();
-      }
-    };
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [isOpen, closeWishlist]);
+  useFocusTrap(isOpen, drawerRef, closeWishlist);
 
   if (!isOpen) return null;
 
@@ -70,6 +58,8 @@ export function WishlistDrawer() {
       }}
     >
       <aside
+        ref={drawerRef}
+        tabIndex={-1}
         className="cart-drawer"
         role="dialog"
         aria-modal="true"

@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { updatePageMetadata } from "@/lib/seo";
 
 export type Language = "en" | "ar";
 
@@ -46,20 +47,16 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     root.lang = lang;
     root.dir = dir;
 
-    document.title =
+    const title =
       lang === "ar"
         ? "الخلية | منتجات غذائية لمائدة كل يوم"
         : "Alkhaleyah | Food Products for Everyday Tables";
+    const description =
+      lang === "ar"
+        ? "اكتشف منتجات الخلية الغذائية من العسل الطبيعي والعسل الأسود والتمور والدبس والزيتون وزيت الزيتون البكر."
+        : "Discover Alkhaleyah's food products and explore natural honey, black honey, fine dates, date syrup, cured olives, and extra virgin olive oil.";
 
-    const metaDesc = document.querySelector('meta[name="description"]');
-    if (metaDesc) {
-      metaDesc.setAttribute(
-        "content",
-        lang === "ar"
-          ? "اكتشف منتجات الخلية الغذائية وتصفّح تشكيلة مدروسة للمطابخ اليومية والعملاء وشركاء التجارة."
-          : "Discover Alkhaleyah's food products and explore a considered range for everyday kitchens, customers, and trade partners."
-      );
-    }
+    updatePageMetadata({ title, description });
 
     try {
       localStorage.setItem(STORAGE_KEY, lang);

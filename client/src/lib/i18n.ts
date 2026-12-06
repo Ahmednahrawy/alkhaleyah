@@ -46,6 +46,11 @@ type CopyShape = {
     captionText: string;
     imageAria: string;
     verticalLabel: string;
+    featuredInPhoto: string;
+    cartShortcutAria: string;
+    quickAddedLabel: string;
+    checkoutNowLabel: string;
+    slideCartBtnAria: string;
   };
   introStrip: [string, string, string];
   rangeSection: {
@@ -60,6 +65,9 @@ type CopyShape = {
     allCategoriesTab: string;
     viewAllCategories: string;
     quickAdd: string;
+    quickOrderCta: string;
+    oneTapAddAria: string;
+    pickSizeAria: string;
     viewCategory: string;
     footnote: string;
     filters: {
@@ -116,13 +124,19 @@ type CopyShape = {
     filters: {
       all: string;
       honey: string;
+      "black-honey": string;
       dates: string;
+      "date-syrup": string;
+      olives: string;
+      "olive-oil": string;
     };
     items: Array<{
       id: string;
       num: string;
       category: string;
-      focus: Array<"honey" | "dates">;
+      focus: Array<
+        "honey" | "black-honey" | "dates" | "date-syrup" | "olives" | "olive-oil"
+      >;
       quote: string;
       author: string;
       role: string;
@@ -191,6 +205,7 @@ type CopyShape = {
         productsRequired: string;
         nameRequired: string;
         contactRequired: string;
+        phoneInvalid: string;
         emailInvalid: string;
       };
       successTitle: string;
@@ -209,6 +224,7 @@ type CopyShape = {
   };
   productDetail: {
     breadcrumbRoot: string;
+    categorySwitcherLabel: string;
     askCta: string;
     browseVarietiesCta: string;
     allCategories: string;
@@ -223,6 +239,7 @@ type CopyShape = {
     fromPricePrefix: string;
     addToCart: string;
     addedToCart: string;
+    orderNow: string;
     viewCart: string;
     moreEyebrow: string;
     moreTitleLead: string;
@@ -241,6 +258,7 @@ type CopyShape = {
     totalLabel: string;
     addToCart: string;
     addedToCart: string;
+    orderNow: string;
     viewCart: string;
     viewFullRange: string;
     closeAria: string;
@@ -287,6 +305,18 @@ type CopyShape = {
     phonePlaceholder: string;
     emailLabel: string;
     emailPlaceholder: string;
+    governorateLabel: string;
+    governoratePlaceholder: string;
+    addressLabel: string;
+    addressPlaceholder: string;
+    paymentMethodLabel: string;
+    paymentCod: string;
+    paymentInstapay: string;
+    deliveryEstimateNote: string;
+    offlineSavedNote: string;
+    optionalDetailsShow: string;
+    optionalDetailsHide: string;
+    savedDetailsBadge: string;
     notesLabel: string;
     notesPlaceholder: string;
     orderRefLabel: string;
@@ -302,7 +332,10 @@ type CopyShape = {
     errors: {
       nameRequired: string;
       contactRequired: string;
+      phoneInvalid: string;
       emailInvalid: string;
+      governorateRequired: string;
+      addressRequired: string;
     };
     confirmedTitle: string;
     confirmedBody: string;
@@ -537,6 +570,11 @@ export const translations: Record<Language, CopyShape> = {
       imageAria:
         "A still life of raw golden honey, dates, cured olives, and extra virgin olive oil",
       verticalLabel: "ALKHALEYAH · FOOD PRODUCTS",
+      featuredInPhoto: "In this spread",
+      cartShortcutAria: "Quick order from featured items",
+      quickAddedLabel: "Added",
+      checkoutNowLabel: "Order now",
+      slideCartBtnAria: "Quick add to cart",
     },
     introStrip: [
       "Food, at the heart of every day.",
@@ -556,7 +594,10 @@ export const translations: Record<Language, CopyShape> = {
       allCategoriesTab: "All categories",
       viewAllCategories: "Show all categories",
       quickAdd: "Add to cart",
-      viewCategory: "Varieties",
+      quickOrderCta: "Quick order",
+      oneTapAddAria: "Quick add starter pack to cart",
+      pickSizeAria: "Choose pack weight & order",
+      viewCategory: "All sizes",
       footnote:
         "All listed prices are in Egyptian Pounds (EGP). Delivery fees are confirmed directly with Alkhaleyah.",
       filters: {
@@ -624,11 +665,15 @@ export const translations: Record<Language, CopyShape> = {
       titleLead: "Trusted for",
       titleAccent: "pure quality.",
       asideBody:
-        "Words from homes and hospitality partners who keep Alkhaleyah honey and dates in their kitchen.",
+        "Words from homes and hospitality partners who keep Alkhaleyah honey, dates, syrups, olives, and olive oil in their kitchen.",
       filters: {
         all: "All",
-        honey: "Honey",
+        honey: "Natural honey",
+        "black-honey": "Black honey",
         dates: "Dates",
+        "date-syrup": "Date syrup",
+        olives: "Olives",
+        "olive-oil": "Olive oil",
       },
       items: [
         {
@@ -639,7 +684,7 @@ export const translations: Record<Language, CopyShape> = {
           quote:
             "“The natural honey has an unmistakable floral depth and clean finish — thick, aromatic, and clearly unblended. It has become a daily staple on our breakfast table.”",
           author: "Nadia Al-Mansoor",
-          role: "Home cook · Riyadh",
+          role: "Home cook · Cairo",
         },
         {
           id: "dates-quality",
@@ -649,7 +694,7 @@ export const translations: Record<Language, CopyShape> = {
           quote:
             "“Every box of dates arrives plump, glossy, and evenly graded — tender without being overly sweet. Guests always ask where we sourced them.”",
           author: "Tariq Haddad",
-          role: "Hospitality host · Amman",
+          role: "Hospitality host · Alexandria",
         },
         {
           id: "honey-and-dates",
@@ -659,7 +704,37 @@ export const translations: Record<Language, CopyShape> = {
           quote:
             "“Consistency matters when supplying our kitchen. Alkhaleyah’s honey holds its natural clarity and their dates stay fresh and soft — reliable quality in every batch.”",
           author: "Salma Kareem",
-          role: "Café & pantry buyer · Dubai",
+          role: "Café & pantry buyer · Giza",
+        },
+        {
+          id: "black-honey-craft",
+          num: "04",
+          category: "Black honey",
+          focus: ["black-honey"],
+          quote:
+            "“Rich sugarcane black honey with zero burnt bitterness — smooth with tahini at breakfast and balanced for traditional Upper Egyptian baking.”",
+          author: "Mahmoud El-Sayed",
+          role: "Family kitchen · Mansoura",
+        },
+        {
+          id: "date-syrup-pantry",
+          num: "05",
+          category: "Date syrup",
+          focus: ["date-syrup"],
+          quote:
+            "“Silky, concentrated date syrup with clean natural sweetness. We swapped refined sugar in desserts and marinades and never looked back.”",
+          author: "Laila Farouk",
+          role: "Pastry studio · Maadi",
+        },
+        {
+          id: "olives-and-oil",
+          num: "06",
+          category: "Olives & olive oil",
+          focus: ["olives", "olive-oil"],
+          quote:
+            "“Bright peppery extra virgin olive oil and firm cured olives without harsh brine. Both belong straight on the mezze table.”",
+          author: "Karim Nabil",
+          role: "Restaurant buyer · Zamalek",
         },
       ],
     },
@@ -743,6 +818,7 @@ export const translations: Record<Language, CopyShape> = {
           productsRequired: "Please select at least one product.",
           nameRequired: "Please enter your name.",
           contactRequired: "Please enter a phone number or email address.",
+          phoneInvalid: "Please enter a valid phone number (7–15 digits).",
           emailInvalid: "Please enter a valid email address.",
         },
         successTitle: "Request received",
@@ -762,6 +838,7 @@ export const translations: Record<Language, CopyShape> = {
     },
     productDetail: {
       breadcrumbRoot: "Our range",
+      categorySwitcherLabel: "Browse categories",
       askCta: "Ask about this range",
       browseVarietiesCta: "Choose varieties & sizes",
       allCategories: "All categories",
@@ -778,6 +855,7 @@ export const translations: Record<Language, CopyShape> = {
       fromPricePrefix: "From",
       addToCart: "Add to cart",
       addedToCart: "Added to cart",
+      orderNow: "Order now",
       viewCart: "View cart",
       moreEyebrow: "Keep exploring",
       moreTitleLead: "More from",
@@ -796,6 +874,7 @@ export const translations: Record<Language, CopyShape> = {
       totalLabel: "Total",
       addToCart: "Add to cart",
       addedToCart: "Added to cart",
+      orderNow: "Order now",
       viewCart: "Open cart",
       viewFullRange: "Explore full category",
       closeAria: "Close product selector",
@@ -844,8 +923,22 @@ export const translations: Record<Language, CopyShape> = {
       phonePlaceholder: "+20 10X XXX XXXX",
       emailLabel: "Email (optional)",
       emailPlaceholder: "name@example.com",
-      notesLabel: "Delivery area or notes (optional)",
-      notesPlaceholder: "City, delivery notes, or any extra requests...",
+      governorateLabel: "Governorate / City",
+      governoratePlaceholder: "e.g. Cairo, Giza, Alexandria...",
+      addressLabel: "Street address & landmark",
+      addressPlaceholder: "Street, building number, floor or nearest landmark...",
+      paymentMethodLabel: "Payment method",
+      paymentCod: "Cash on delivery",
+      paymentInstapay: "InstaPay / Bank transfer",
+      deliveryEstimateNote:
+        "Delivery fees and timeslot are confirmed directly with you before dispatch.",
+      offlineSavedNote:
+        "Saved on this device. Cloud sync is pending — please copy the summary below or check your connection.",
+      optionalDetailsShow: "Add email or extra note (optional)",
+      optionalDetailsHide: "Hide email & extra note",
+      savedDetailsBadge: "Saved details filled in for faster checkout",
+      notesLabel: "Extra delivery notes (optional)",
+      notesPlaceholder: "Preferred delivery window or packaging notes...",
       orderRefLabel: "Order reference",
       orderSavedNote: "Delivered to our order desk and ready to track.",
       trackOrderButton: "Track order",
@@ -855,11 +948,14 @@ export const translations: Record<Language, CopyShape> = {
       copied: "Copied",
       summaryGreeting: "Alkhaleyah Order Summary:",
       noteConfirm: "Our team will review your order and reach out to confirm delivery.",
-      missingContactHint: "Enter your name and phone number or email so our team can confirm your order.",
+      missingContactHint: "Enter your name, contact info, and delivery location so our team can confirm your order.",
       errors: {
         nameRequired: "Please enter your name.",
         contactRequired: "Please enter a phone number or email address.",
+        phoneInvalid: "Please enter a valid phone number (7–15 digits).",
         emailInvalid: "Please enter a valid email address.",
+        governorateRequired: "Please enter your governorate or city.",
+        addressRequired: "Please enter your street address for delivery.",
       },
       confirmedTitle: "Order received by Alkhaleyah",
       confirmedBody:
@@ -1117,6 +1213,11 @@ export const translations: Record<Language, CopyShape> = {
       imageAria:
         "مشهد لمكوّنات المائدة من العسل الطبيعي والتمور والزيتون وزيت الزيتون البكر",
       verticalLabel: "الخلية · منتجات غذائية",
+      featuredInPhoto: "منتجات هذه الصورة",
+      cartShortcutAria: "طلب سريع من المنتجات المعروضة",
+      quickAddedLabel: "أُضيف",
+      checkoutNowLabel: "أتمم الطلب",
+      slideCartBtnAria: "إضافة سريعة للسلة",
     },
     introStrip: [
       "الغذاء، في قلب كل يوم.",
@@ -1136,7 +1237,10 @@ export const translations: Record<Language, CopyShape> = {
       allCategoriesTab: "جميع الفئات",
       viewAllCategories: "عرض كل الفئات",
       quickAdd: "أضف للسلة",
-      viewCategory: "الأصناف",
+      quickOrderCta: "طلب سريع",
+      oneTapAddAria: "إضافة العبوة الأساسية للسلة فوراً",
+      pickSizeAria: "اختيار الوزن والطلب",
+      viewCategory: "كل الأحجام",
       footnote:
         "جميع الأسعار بالجنيه المصري (ج.م)، وتُؤكَّد تفاصيل التوصيل مباشرةً مع شركة الخلية.",
       filters: {
@@ -1203,11 +1307,15 @@ export const translations: Record<Language, CopyShape> = {
       titleLead: "ثقةٌ تُبنى",
       titleAccent: "بجودة الأصل.",
       asideBody:
-        "آراء صادقة من عملاء المنازل وشركاء الضيافة حول جودة العسل والتمور من الخلية.",
+        "آراء صادقة من عملاء المنازل وشركاء الضيافة حول جودة العسل والعسل الأسود والتمور والدبس والزيتون وزيت الزيتون من الخلية.",
       filters: {
         all: "الكل",
-        honey: "العسل",
+        honey: "العسل الطبيعي",
+        "black-honey": "العسل الأسود",
         dates: "التمور",
+        "date-syrup": "دبس التمر",
+        olives: "الزيتون",
+        "olive-oil": "زيت الزيتون",
       },
       items: [
         {
@@ -1218,7 +1326,7 @@ export const translations: Record<Language, CopyShape> = {
           quote:
             "«للعسل الطبيعي عمقٌ زهري واضح ونكهة صافية لا تُخطئها الحواس — كثيف القوام، عطِر، وأصبح جزءاً أساسياً من مائدة الفطور كل صباح.»",
           author: "نادية المنصور",
-          role: "عميلة منزلية · الرياض",
+          role: "عميلة منزلية · القاهرة",
         },
         {
           id: "dates-quality",
@@ -1228,7 +1336,7 @@ export const translations: Record<Language, CopyShape> = {
           quote:
             "«تصلنا التمور في كل مرة طازجة، لامعة الحبات، ومفرزة بعناية؛ طراوتها متوازنة وحلاوتها لطيفة تليق بمجالس الضيافة.»",
           author: "طارق حداد",
-          role: "مضيف ومهتم بالضيافة · عمّان",
+          role: "مضيف ومهتم بالضيافة · الإسكندرية",
         },
         {
           id: "honey-and-dates",
@@ -1238,7 +1346,37 @@ export const translations: Record<Language, CopyShape> = {
           quote:
             "«ثبات الجودة هو ما نبحث عنه في مطبخنا. عسل الخلية يحافظ على صفائه الطبيعي وتمورهم تحتفظ بطراوتها في كل دفعة نطلبها.»",
           author: "سلمى كريم",
-          role: "مسؤولة مشتريات مقهى ومؤونة · دبي",
+          role: "مسؤولة مشتريات مقهى ومؤونة · الجيزة",
+        },
+        {
+          id: "black-honey-craft",
+          num: "٠٤",
+          category: "العسل الأسود",
+          focus: ["black-honey"],
+          quote:
+            "«عسل قصب غني القوام بدون أي مرارة حرق — متجانس مع الطحينة على الفطور وممتاز للمخبوزات التقليدية.»",
+          author: "محمود السيد",
+          role: "مطبخ عائلي · المنصورة",
+        },
+        {
+          id: "date-syrup-pantry",
+          num: "٠٥",
+          category: "دبس التمر",
+          focus: ["date-syrup"],
+          quote:
+            "«دبس تمر مركز وناعم بحلاوة طبيعية صافية؛ اعتمدناه كبديل للسكر المكرر في الحلويات والتتبيلات اليومية.»",
+          author: "ليلى فاروق",
+          role: "استوديو حلويات · المعادي",
+        },
+        {
+          id: "olives-and-oil",
+          num: "٠٦",
+          category: "الزيتون وزيت الزيتون",
+          focus: ["olives", "olive-oil"],
+          quote:
+            "«زيت زيتون بكر بعصرة أولى واضحة النكهة، وزيتون متماسك بتخليل متوازن غير مالح بزيادة — حضور دائم على مائدتنا.»",
+          author: "كريم نبيل",
+          role: "مشتريات مطاعم · الزمالك",
         },
       ],
     },
@@ -1322,6 +1460,7 @@ export const translations: Record<Language, CopyShape> = {
           productsRequired: "يُرجى اختيار منتج واحد على الأقل.",
           nameRequired: "يُرجى إدخال الاسم الكامل.",
           contactRequired: "يُرجى إدخال رقم الهاتف أو البريد الإلكتروني.",
+          phoneInvalid: "يُرجى إدخال رقم هاتف صحيح (٧ إلى ١٥ رقماً).",
           emailInvalid: "يُرجى إدخال بريد إلكتروني صحيح.",
         },
         successTitle: "تم استلام طلبك بنجاح",
@@ -1341,6 +1480,7 @@ export const translations: Record<Language, CopyShape> = {
     },
     productDetail: {
       breadcrumbRoot: "منتجاتنا",
+      categorySwitcherLabel: "تصفّح الفئات",
       askCta: "اسأل عن هذه الفئة",
       browseVarietiesCta: "اختر الصنف والحجم",
       allCategories: "جميع الفئات",
@@ -1357,6 +1497,7 @@ export const translations: Record<Language, CopyShape> = {
       fromPricePrefix: "يبدأ من",
       addToCart: "أضف إلى السلة",
       addedToCart: "تمت الإضافة",
+      orderNow: "اطلب الآن",
       viewCart: "عرض السلة",
       moreEyebrow: "واصل الاستكشاف",
       moreTitleLead: "المزيد من",
@@ -1375,6 +1516,7 @@ export const translations: Record<Language, CopyShape> = {
       totalLabel: "الإجمالي",
       addToCart: "أضف إلى السلة",
       addedToCart: "تمت الإضافة",
+      orderNow: "اطلب الآن",
       viewCart: "افتح السلة",
       viewFullRange: "استعرض الفئة كاملة",
       closeAria: "إغلاق نافذة الاختيار",
@@ -1423,8 +1565,22 @@ export const translations: Record<Language, CopyShape> = {
       phonePlaceholder: "+20 10X XXX XXXX",
       emailLabel: "البريد الإلكتروني (اختياري)",
       emailPlaceholder: "name@example.com",
-      notesLabel: "العنوان أو ملاحظات إضافية (اختياري)",
-      notesPlaceholder: "المدينة، تفاصيل التوصيل، أو أي ملاحظات أخرى...",
+      governorateLabel: "المحافظة / المدينة",
+      governoratePlaceholder: "مثال: القاهرة، الجيزة، الإسكندرية...",
+      addressLabel: "العنوان بالتفصيل",
+      addressPlaceholder: "اسم الشارع، رقم العقار، الدور أو أقرب علامة...",
+      paymentMethodLabel: "طريقة الدفع",
+      paymentCod: "الدفع عند الاستلام",
+      paymentInstapay: "إنستاباي / تحويل بنكي",
+      deliveryEstimateNote:
+        "يتم تأكيد رسوم وموعد التوصيل معك مباشرةً قبل شحن الطلب.",
+      offlineSavedNote:
+        "تم حفظ الطلب على جهازك فقط وتعذّرت المزامنة السحابية حالياً؛ يُرجى نسخ الملخص أو التحقق من الاتصال.",
+      optionalDetailsShow: "إضافة بريد إلكتروني أو ملاحظات توصيل (اختياري)",
+      optionalDetailsHide: "إخفاء الحقول الاختيارية",
+      savedDetailsBadge: "تم تعبئة بياناتك المحفوظة لتسريع الطلب",
+      notesLabel: "ملاحظات توصيل إضافية (اختياري)",
+      notesPlaceholder: "موعد التسليم المفضل أو أي طلبات تغليف خاصة...",
       orderRefLabel: "رقم مرجع الطلب",
       orderSavedNote: "تم إرسال الطلب للإدارة ويمكنك تتبعه برقم المرجع.",
       trackOrderButton: "تتبع الطلب",
@@ -1434,11 +1590,14 @@ export const translations: Record<Language, CopyShape> = {
       copied: "تم النسخ",
       summaryGreeting: "ملخص طلب من الخلية:",
       noteConfirm: "سيقوم فريقنا بمراجعة الطلب والتواصل معك لتأكيد التوصيل.",
-      missingContactHint: "يُرجى إدخال الاسم ورقم الهاتف أو البريد الإلكتروني ليتمكن فريقنا من تأكيد الطلب.",
+      missingContactHint: "يُرجى إدخال الاسم وبيانات التواصل وعنوان التوصيل ليتمكن فريقنا من تأكيد الطلب.",
       errors: {
         nameRequired: "يُرجى إدخال الاسم الكامل.",
         contactRequired: "يُرجى إدخال رقم الهاتف أو البريد الإلكتروني.",
+        phoneInvalid: "يُرجى إدخال رقم هاتف صحيح (٧ إلى ١٥ رقماً).",
         emailInvalid: "يُرجى إدخال بريد إلكتروني صحيح.",
+        governorateRequired: "يُرجى إدخال المحافظة أو المدينة.",
+        addressRequired: "يُرجى إدخال عنوان التوصيل بالتفصيل.",
       },
       confirmedTitle: "تم استلام طلبك بنجاح",
       confirmedBody:

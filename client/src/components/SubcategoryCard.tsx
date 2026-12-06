@@ -91,6 +91,12 @@ export function SubcategoryCard({
     setTimeout(() => setJustAdded(false), 2600);
   };
 
+  const handleOrderNow = () => {
+    if (!currentVariant) return;
+    addItem(categorySlug, subcategory.id, currentVariant.id, quantity);
+    openCart();
+  };
+
   return (
     <article
       className="subcategory-card"
@@ -191,27 +197,34 @@ export function SubcategoryCard({
 
           <button
             type="button"
-            className={
-              justAdded
-                ? "button button-accent subcategory-add-btn"
-                : "button button-dark subcategory-add-btn"
-            }
-            onClick={handleAdd}
+            className="button button-dark subcategory-add-btn"
+            onClick={handleOrderNow}
           >
-            {justAdded ? <Check size={15} /> : <ShoppingBag size={15} />}
-            <span>{justAdded ? p.addedToCart : p.addToCart}</span>
+            <span>{p.orderNow}</span>
             <span className="subcategory-btn-price tabular-nums">
               · {formatPrice(lineTotal, lang)}
             </span>
+            <ArrowRight size={14} className="rtl-flip" />
           </button>
 
-          {justAdded && (
+          {justAdded ? (
             <button
               type="button"
               className="text-link subcategory-view-cart"
               onClick={openCart}
             >
-              {p.viewCart} <ArrowRight size={13} className="rtl-flip" />
+              <Check size={13} />
+              <span>{p.viewCart}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="button subcategory-secondary-add-btn"
+              onClick={handleAdd}
+              aria-label={p.addToCart}
+            >
+              <ShoppingBag size={14} />
+              <span>{p.addToCart}</span>
             </button>
           )}
         </div>

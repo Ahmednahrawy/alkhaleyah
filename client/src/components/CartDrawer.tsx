@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Check,
+  ChevronDown,
+  ChevronUp,
   Copy,
   Minus,
   Plus,
@@ -21,22 +23,103 @@ import {
 import { translations } from "@/lib/i18n";
 import {
   createClientReferenceId,
+  isValidPhoneNumber,
   recordCartOrder,
   selectOrderForTracking,
 } from "@/lib/orders";
+import { useFocusTrap } from "@/lib/useFocusTrap";
 
 type OrderType = "home" | "trade";
+type PaymentMethod = "cod" | "instapay";
+
+type SavedCustomerProfile = {
+  orderType?: OrderType;
+  paymentMethod?: PaymentMethod;
+  name?: string;
+  phone?: string;
+  email?: string;
+  governorate?: string;
+  address?: string;
+};
+
+const CUSTOMER_PROFILE_STORAGE_KEY = "alkhaleyah-customer-profile";
+
+const EGYPT_GOVERNORATES = {
+  en: [
+    "Cairo",
+    "Giza",
+    "Alexandria",
+    "Dakahlia",
+    "Sharqia",
+    "Gharbia",
+    "Qalyubia",
+    "Monufia",
+    "Beheira",
+    "Fayoum",
+    "Beni Suef",
+    "Minya",
+    "Assiut",
+    "Sohag",
+    "Qena",
+    "Luxor",
+    "Aswan",
+    "Port Said",
+    "Suez",
+    "Ismailia",
+    "Red Sea",
+  ],
+  ar: [
+    "القاهرة",
+    "الجيزة",
+    "الإسكندرية",
+    "الدقهلية",
+    "الشرقية",
+    "الغربية",
+    "القليوبية",
+    "المنوفية",
+    "البحيرة",
+    "الفيوم",
+    "بني سويف",
+    "المنيا",
+    "أسيوط",
+    "سوهاج",
+    "قنا",
+    "الأقصر",
+    "أسوان",
+    "بورسعيد",
+    "السويس",
+    "الإسماعيلية",
+    "البحر الأحمر",
+  ],
+} as const;
+
+function readSavedCustomerProfile(): SavedCustomerProfile {
+  try {
+    if (typeof window === "undefined") return {};
+    const raw = window.localStorage.getItem(CUSTOMER_PROFILE_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object") return {};
+    return parsed as SavedCustomerProfile;
+  } catch {
+    return {};
+  }
+}
 
 type ConfirmedOrderReceipt = {
   referenceId: string;
   orderType: OrderType;
+  paymentMethod: PaymentMethod;
   customerName: string;
   phone: string;
   email: string;
+  governorate: string;
+  address: string;
   notes: string;
   itemsSummary: string[];
   subtotal: number;
   summaryText: string;
+  cloudSynced: boolean;
 };
 
 export function CartDrawer() {
@@ -55,15 +138,44 @@ export function CartDrawer() {
   const [location] = useLocation();
   const c = translations[lang].cart;
 
-  const [orderType, setOrderType] = useState<OrderType>("home");
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
+  const initialProfileRef = useRef<SavedCustomerProfile | null>(null);
+  if (initialProfileRef.current === null) {
+    initialProfileRef.current = readSavedCustomerProfile();
+  }
+  const initialProfile = initialProfileRef.current;
+
+  const drawerRef = useRef<HTMLElement>(null);
+  const [orderType, setOrderType] = useState<OrderType>(
+    initialProfile.orderType === "trade" ? "trade" : "home"
+  );
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(
+    initialProfile.paymentMethod === "instapay" ? "instapay" : "cod"
+  );
+  const [name, setName] = useState(() => initialProfile.name ?? "");
+  const [phone, setPhone] = useState(() => initialProfile.phone ?? "");
+  const [email, setEmail] = useState(() => initialProfile.email ?? "");
+  const [governorate, setGovernorate] = useState(
+    () => initialProfile.governorate ?? ""
+  );
+  const [address, setAddress] = useState(() => initialProfile.address ?? "");
   const [notes, setNotes] = useState("");
+  const [showOptionalFields, setShowOptionalFields] = useState(() =>
+    Boolean(initialProfile.email)
+  );
+  const [hasRestoredProfile] = useState(() =>
+    Boolean(
+      initialProfile.name ||
+        initialProfile.phone ||
+        initialProfile.governorate ||
+        initialProfile.address
+    )
+  );
   const [errors, setErrors] = useState<{
     name?: string;
     contact?: string;
     email?: string;
+    governorate?: string;
+    address?: string;
   }>({});
   const [submitting, setSubmitting] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -72,27 +184,42 @@ export function CartDrawer() {
     useState<ConfirmedOrderReceipt | null>(null);
 
   useEffect(() => {
+    try {
+      if (typeof window === "undefined") return;
+      if (
+        !name.trim() &&
+        !phone.trim() &&
+        !email.trim() &&
+        !governorate.trim() &&
+        !address.trim()
+      ) {
+        return;
+      }
+      window.localStorage.setItem(
+        CUSTOMER_PROFILE_STORAGE_KEY,
+        JSON.stringify({
+          orderType,
+          paymentMethod,
+          name: name.trim(),
+          phone: phone.trim(),
+          email: email.trim(),
+          governorate: governorate.trim(),
+          address: address.trim(),
+        })
+      );
+    } catch {
+      // Ignore storage failures in private contexts
+    }
+  }, [orderType, paymentMethod, name, phone, email, governorate, address]);
+
+  useEffect(() => {
     if (items.length > 0 && confirmedOrder) {
       setConfirmedOrder(null);
       setOrderRefId(createClientReferenceId());
     }
   }, [items.length, confirmedOrder]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        closeCart();
-      }
-    };
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [isOpen, closeCart]);
+  useFocusTrap(isOpen, drawerRef, closeCart);
 
   if (!isOpen) return null;
 
@@ -122,11 +249,23 @@ export function CartDrawer() {
     return `${numberLabel} ${entry.rangeCopy.title} — ${entry.subcategory[lang].name} (${entry.variant[lang]} × ${entry.item.quantity}) = ${formatPrice(entry.lineTotal, lang)}`;
   });
 
+  const paymentLabel =
+    paymentMethod === "instapay" ? c.paymentInstapay : c.paymentCod;
+
+  const buildCombinedNotes = () =>
+    [
+      `${c.governorateLabel}: ${governorate.trim()}`,
+      `${c.addressLabel}: ${address.trim()}`,
+      `${c.paymentMethodLabel}: ${paymentLabel}`,
+      ...(notes.trim() ? [`${c.notesLabel}: ${notes.trim()}`] : []),
+    ].join(" | ");
+
   const buildOrderSummaryText = (refId: string) =>
     [
       c.summaryGreeting,
       `${c.orderRefLabel}: ${refId}`,
       `${c.orderTypeLabel}: ${orderType === "trade" ? c.typeTrade : c.typeHome}`,
+      `${c.paymentMethodLabel}: ${paymentLabel}`,
       "",
       ...itemLines,
       "",
@@ -134,6 +273,10 @@ export function CartDrawer() {
       ...(name.trim() ? [`${c.nameLabel}: ${name.trim()}`] : []),
       ...(phone.trim() ? [`${c.phoneLabel}: ${phone.trim()}`] : []),
       ...(email.trim() ? [`${c.emailLabel}: ${email.trim()}`] : []),
+      ...(governorate.trim()
+        ? [`${c.governorateLabel}: ${governorate.trim()}`]
+        : []),
+      ...(address.trim() ? [`${c.addressLabel}: ${address.trim()}`] : []),
       ...(notes.trim() ? [`${c.notesLabel}: ${notes.trim()}`] : []),
       c.noteConfirm,
     ].join("\n");
@@ -143,6 +286,8 @@ export function CartDrawer() {
       name?: string;
       contact?: string;
       email?: string;
+      governorate?: string;
+      address?: string;
     } = {};
 
     if (!name.trim()) {
@@ -152,9 +297,18 @@ export function CartDrawer() {
     const emailTrimmed = email.trim();
     if (!phoneTrimmed && !emailTrimmed) {
       nextErrors.contact = c.errors.contactRequired;
+    } else if (phoneTrimmed && !isValidPhoneNumber(phoneTrimmed)) {
+      nextErrors.contact = c.errors.phoneInvalid;
     }
     if (emailTrimmed && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrimmed)) {
       nextErrors.email = c.errors.emailInvalid;
+      setShowOptionalFields(true);
+    }
+    if (!governorate.trim()) {
+      nextErrors.governorate = c.errors.governorateRequired;
+    }
+    if (!address.trim()) {
+      nextErrors.address = c.errors.addressRequired;
     }
 
     setErrors(nextErrors);
@@ -172,6 +326,7 @@ export function CartDrawer() {
     );
     const currentSubtotal = subtotal;
     const summaryText = buildOrderSummaryText(orderRefId);
+    const combinedNotes = buildCombinedNotes();
 
     try {
       const saved = await recordCartOrder({
@@ -182,19 +337,23 @@ export function CartDrawer() {
         email: email.trim(),
         itemsSummary,
         subtotal: currentSubtotal,
-        notes: notes.trim(),
+        notes: combinedNotes,
       });
 
       setConfirmedOrder({
         referenceId: saved.referenceId,
         orderType,
+        paymentMethod,
         customerName: name.trim(),
         phone: phone.trim(),
         email: email.trim(),
+        governorate: governorate.trim(),
+        address: address.trim(),
         notes: notes.trim(),
         itemsSummary,
         subtotal: currentSubtotal,
         summaryText,
+        cloudSynced: saved.cloudSynced !== false,
       });
       setCopied(false);
       clearCart();
@@ -235,6 +394,8 @@ export function CartDrawer() {
       }}
     >
       <aside
+        ref={drawerRef}
+        tabIndex={-1}
         className="cart-drawer"
         role="dialog"
         aria-modal="true"
@@ -285,6 +446,12 @@ export function CartDrawer() {
               </div>
               <p className="inquiry-success-body">{c.confirmedBody}</p>
 
+              {!confirmedOrder.cloudSynced && (
+                <p className="cart-offline-note" role="status">
+                  {c.offlineSavedNote}
+                </p>
+              )}
+
               <dl className="inquiry-summary-list">
                 <div>
                   <dt>{c.orderTypeLabel}</dt>
@@ -292,6 +459,14 @@ export function CartDrawer() {
                     {confirmedOrder.orderType === "trade"
                       ? c.typeTrade
                       : c.typeHome}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{c.paymentMethodLabel}</dt>
+                  <dd>
+                    {confirmedOrder.paymentMethod === "instapay"
+                      ? c.paymentInstapay
+                      : c.paymentCod}
                   </dd>
                 </div>
                 <div>
@@ -310,6 +485,14 @@ export function CartDrawer() {
                     <dd dir="ltr">{confirmedOrder.email}</dd>
                   </div>
                 )}
+                <div>
+                  <dt>{c.governorateLabel}</dt>
+                  <dd>{confirmedOrder.governorate}</dd>
+                </div>
+                <div>
+                  <dt>{c.addressLabel}</dt>
+                  <dd>{confirmedOrder.address}</dd>
+                </div>
                 <div>
                   <dt>{c.subtotalLabel}</dt>
                   <dd className="tabular-nums">
@@ -457,7 +640,14 @@ export function CartDrawer() {
               </div>
 
               <div className="cart-customer-form">
-                <p className="cart-section-label">{c.customerSectionTitle}</p>
+                <div className="cart-section-head">
+                  <p className="cart-section-label">{c.customerSectionTitle}</p>
+                  {hasRestoredProfile && (
+                    <span className="cart-saved-hint">
+                      {c.savedDetailsBadge}
+                    </span>
+                  )}
+                </div>
 
                 <div
                   className="inquiry-type-group"
@@ -493,86 +683,205 @@ export function CartDrawer() {
                 </div>
 
                 <div className="cart-form-fields">
+                  <div className="cart-fields-row">
+                    <label className="inquiry-field">
+                      <span className="inquiry-label">{c.nameLabel}</span>
+                      <input
+                        type="text"
+                        value={name}
+                        onChange={(e) => {
+                          setName(e.target.value);
+                          if (errors.name) {
+                            setErrors((prev) => ({ ...prev, name: undefined }));
+                          }
+                        }}
+                        placeholder={c.namePlaceholder}
+                        autoComplete="name"
+                      />
+                      {errors.name && (
+                        <span className="inquiry-error" role="alert">
+                          {errors.name}
+                        </span>
+                      )}
+                    </label>
+                    <label className="inquiry-field">
+                      <span className="inquiry-label">{c.phoneLabel}</span>
+                      <input
+                        type="tel"
+                        value={phone}
+                        onChange={(e) => {
+                          setPhone(e.target.value);
+                          if (errors.contact) {
+                            setErrors((prev) => ({
+                              ...prev,
+                              contact: undefined,
+                            }));
+                          }
+                        }}
+                        placeholder={c.phonePlaceholder}
+                        autoComplete="tel"
+                        dir="ltr"
+                      />
+                      {errors.contact && (
+                        <span className="inquiry-error" role="alert">
+                          {errors.contact}
+                        </span>
+                      )}
+                    </label>
+                  </div>
+
                   <label className="inquiry-field">
-                    <span className="inquiry-label">{c.nameLabel}</span>
+                    <span className="inquiry-label">{c.governorateLabel}</span>
                     <input
                       type="text"
-                      value={name}
+                      list="alkhaleyah-governorates"
+                      value={governorate}
                       onChange={(e) => {
-                        setName(e.target.value);
-                        if (errors.name) {
-                          setErrors((prev) => ({ ...prev, name: undefined }));
-                        }
-                      }}
-                      placeholder={c.namePlaceholder}
-                      autoComplete="name"
-                    />
-                    {errors.name && (
-                      <span className="inquiry-error" role="alert">
-                        {errors.name}
-                      </span>
-                    )}
-                  </label>
-                  <label className="inquiry-field">
-                    <span className="inquiry-label">{c.phoneLabel}</span>
-                    <input
-                      type="tel"
-                      value={phone}
-                      onChange={(e) => {
-                        setPhone(e.target.value);
-                        if (errors.contact) {
+                        setGovernorate(e.target.value);
+                        if (errors.governorate) {
                           setErrors((prev) => ({
                             ...prev,
-                            contact: undefined,
+                            governorate: undefined,
                           }));
                         }
                       }}
-                      placeholder={c.phonePlaceholder}
-                      autoComplete="tel"
-                      dir="ltr"
+                      placeholder={c.governoratePlaceholder}
+                      autoComplete="address-level1"
                     />
-                    {errors.contact && (
+                    <datalist id="alkhaleyah-governorates">
+                      {EGYPT_GOVERNORATES[lang].map((gov) => (
+                        <option key={gov} value={gov} />
+                      ))}
+                    </datalist>
+                    {errors.governorate && (
                       <span className="inquiry-error" role="alert">
-                        {errors.contact}
+                        {errors.governorate}
                       </span>
                     )}
                   </label>
+
                   <label className="inquiry-field">
-                    <span className="inquiry-label">{c.emailLabel}</span>
+                    <span className="inquiry-label">{c.addressLabel}</span>
                     <input
-                      type="email"
-                      value={email}
+                      type="text"
+                      value={address}
                       onChange={(e) => {
-                        setEmail(e.target.value);
-                        if (errors.contact || errors.email) {
+                        setAddress(e.target.value);
+                        if (errors.address) {
                           setErrors((prev) => ({
                             ...prev,
-                            contact: undefined,
-                            email: undefined,
+                            address: undefined,
                           }));
                         }
                       }}
-                      placeholder={c.emailPlaceholder}
-                      autoComplete="email"
-                      dir="ltr"
+                      placeholder={c.addressPlaceholder}
+                      autoComplete="street-address"
                     />
-                    {errors.email && (
+                    {errors.address && (
                       <span className="inquiry-error" role="alert">
-                        {errors.email}
+                        {errors.address}
                       </span>
                     )}
                   </label>
-                  <label className="inquiry-field">
-                    <span className="inquiry-label">{c.notesLabel}</span>
-                    <textarea
-                      rows={2}
-                      value={notes}
-                      onChange={(e) => setNotes(e.target.value)}
-                      placeholder={c.notesPlaceholder}
-                    />
-                  </label>
+
+                  <div className="inquiry-group">
+                    <span className="inquiry-label">{c.paymentMethodLabel}</span>
+                    <div
+                      className="inquiry-type-group"
+                      role="radiogroup"
+                      aria-label={c.paymentMethodLabel}
+                    >
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={paymentMethod === "cod"}
+                        className={
+                          paymentMethod === "cod"
+                            ? "inquiry-type-btn is-selected"
+                            : "inquiry-type-btn"
+                        }
+                        onClick={() => setPaymentMethod("cod")}
+                      >
+                        {c.paymentCod}
+                      </button>
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={paymentMethod === "instapay"}
+                        className={
+                          paymentMethod === "instapay"
+                            ? "inquiry-type-btn is-selected"
+                            : "inquiry-type-btn"
+                        }
+                        onClick={() => setPaymentMethod("instapay")}
+                      >
+                        {c.paymentInstapay}
+                      </button>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="cart-optional-toggle"
+                    onClick={() => setShowOptionalFields((prev) => !prev)}
+                    aria-expanded={showOptionalFields}
+                  >
+                    {showOptionalFields ? (
+                      <ChevronUp size={14} aria-hidden="true" />
+                    ) : (
+                      <ChevronDown size={14} aria-hidden="true" />
+                    )}
+                    <span>
+                      {showOptionalFields
+                        ? c.optionalDetailsHide
+                        : c.optionalDetailsShow}
+                    </span>
+                  </button>
+
+                  {showOptionalFields && (
+                    <div className="cart-optional-fields">
+                      <label className="inquiry-field">
+                        <span className="inquiry-label">{c.emailLabel}</span>
+                        <input
+                          type="email"
+                          value={email}
+                          onChange={(e) => {
+                            setEmail(e.target.value);
+                            if (errors.contact || errors.email) {
+                              setErrors((prev) => ({
+                                ...prev,
+                                contact: undefined,
+                                email: undefined,
+                              }));
+                            }
+                          }}
+                          placeholder={c.emailPlaceholder}
+                          autoComplete="email"
+                          dir="ltr"
+                        />
+                        {errors.email && (
+                          <span className="inquiry-error" role="alert">
+                            {errors.email}
+                          </span>
+                        )}
+                      </label>
+
+                      <label className="inquiry-field">
+                        <span className="inquiry-label">{c.notesLabel}</span>
+                        <textarea
+                          rows={2}
+                          value={notes}
+                          onChange={(e) => setNotes(e.target.value)}
+                          placeholder={c.notesPlaceholder}
+                        />
+                      </label>
+                    </div>
+                  )}
                 </div>
-                {(!name.trim() || (!phone.trim() && !email.trim())) && (
+                {(!name.trim() ||
+                  (!phone.trim() && !email.trim()) ||
+                  !governorate.trim() ||
+                  !address.trim()) && (
                   <p className="cart-contact-hint">{c.missingContactHint}</p>
                 )}
               </div>
@@ -586,6 +895,7 @@ export function CartDrawer() {
               <span>{c.subtotalLabel}</span>
               <strong>{formatPrice(subtotal, lang)}</strong>
             </div>
+            <p className="cart-delivery-note">{c.deliveryEstimateNote}</p>
             <button
               type="button"
               className="button button-dark cart-submit-btn"

@@ -7,9 +7,9 @@ import { getRangeCopy } from "@/lib/catalog";
 import { translations } from "@/lib/i18n";
 import {
   createClientReferenceId,
+  isValidPhoneNumber,
   recordInquiryOrder,
   selectOrderForTracking,
-  type TrackedOrder,
 } from "@/lib/orders";
 
 type InquiryType = "home" | "trade";
@@ -85,6 +85,8 @@ export function ContactInquiryForm() {
 
     if (!phoneTrimmed && !emailTrimmed) {
       nextErrors.contact = f.errors.contactRequired;
+    } else if (phoneTrimmed && !isValidPhoneNumber(phoneTrimmed)) {
+      nextErrors.contact = f.errors.phoneInvalid;
     }
     if (emailTrimmed && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrimmed)) {
       nextErrors.email = f.errors.emailInvalid;
@@ -121,7 +123,7 @@ export function ContactInquiryForm() {
     if (!validate() || submitting) return;
 
     setSubmitting(true);
-    let referenceId = createClientReferenceId();
+    const referenceId = createClientReferenceId();
 
     const payload = {
       referenceId,
@@ -133,45 +135,29 @@ export function ContactInquiryForm() {
       message: message.trim(),
     };
 
-    try {
-      const endpoint = `${import.meta.env.BASE_URL}api/inquiries`;
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      if (res.ok) {
-        const data = (await res.json()) as {
-          referenceId?: string;
-          order?: TrackedOrder;
-        };
-        if (data.referenceId) {
-          referenceId = data.referenceId;
-        }
-      }
-    } catch {
-      // Static hosting falls back gracefully to Firestore + local confirmation.
-    } finally {
-      setSubmitting(false);
-    }
-
     const itemsSummary = selectedSlugs.map((slug) => {
       const range = findRange(slug);
       return range ? range[lang].title : slug;
     });
 
-    await recordInquiryOrder({
-      referenceId,
-      orderType: inquiryType,
-      customerName: payload.name,
-      phone: payload.phone,
-      email: payload.email,
-      itemsSummary,
-      notes: payload.message,
-    });
+    let finalReferenceId = referenceId;
+    try {
+      const saved = await recordInquiryOrder({
+        referenceId,
+        orderType: inquiryType,
+        customerName: payload.name,
+        phone: payload.phone,
+        email: payload.email,
+        itemsSummary,
+        notes: payload.message,
+      });
+      finalReferenceId = saved.referenceId;
+    } finally {
+      setSubmitting(false);
+    }
 
     setSubmitted({
-      referenceId,
+      referenceId: finalReferenceId,
       inquiryType,
       products: selectedSlugs,
       name: payload.name,

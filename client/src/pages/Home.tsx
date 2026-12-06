@@ -1,14 +1,16 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import {
   ArrowDown,
   ArrowRight,
   ArrowUpRight,
+  Check,
   Leaf,
   Mail,
   Package,
   Phone,
   RotateCcw,
   ShoppingBag,
+  ShoppingCart,
   SlidersHorizontal,
   Sparkles,
 } from "lucide-react";
@@ -24,9 +26,12 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { useStore } from "@/contexts/StoreContext";
 import {
   formatPrice,
+  formatPriceRange,
   getRangeCopy,
   getRangeImages,
+  getRangeMaxPrice,
   getRangeMinPrice,
+  getSubcategoryMinPrice,
   matchesSubcategoryFilters,
   type PriceFilterId,
   type WeightFilterId,
@@ -41,6 +46,26 @@ import storyAltCraftImg from "@/assets/images/story_alt_craft_1795505389525.jpg"
 
 const HERO_IMAGES = [heroPrimaryImg, heroAltPantryImg, heroAltTableImg];
 const STORY_IMAGES = [storyPrimaryImg, storyAltHarvestImg, storyAltCraftImg];
+
+const HERO_SLIDE_SPOTLIGHTS: Array<
+  Array<{ rangeSlug: string; subcategoryId: string }>
+> = [
+  [
+    { rangeSlug: "honey", subcategoryId: "sidr-honey" },
+    { rangeSlug: "olive-oil", subcategoryId: "extra-virgin-cold-press" },
+    { rangeSlug: "dates", subcategoryId: "medjool-dates" },
+  ],
+  [
+    { rangeSlug: "honey", subcategoryId: "raw-honeycomb" },
+    { rangeSlug: "olives", subcategoryId: "herb-marinated-olives" },
+    { rangeSlug: "dates", subcategoryId: "sukkary-dates" },
+  ],
+  [
+    { rangeSlug: "honey", subcategoryId: "mountain-wildflower" },
+    { rangeSlug: "dates", subcategoryId: "medjool-dates" },
+    { rangeSlug: "olive-oil", subcategoryId: "early-harvest-unfiltered" },
+  ],
+];
 
 const PRICE_FILTER_IDS: PriceFilterId[] = [
   "all",
@@ -61,12 +86,67 @@ const WEIGHT_FILTER_IDS: WeightFilterId[] = [
 
 export default function Home() {
   const { lang } = useLanguage();
-  const { ranges, allSubcategoryEntries, storeSettings } = useStore();
-  const { openQuickAdd } = useCart();
+  const { ranges, allSubcategoryEntries, storeSettings, findRange } = useStore();
+  const { openQuickAdd, addItem, openCart, totalCount } = useCart();
   const t = translations[lang];
   const [activeCategory, setActiveCategory] = useState<string>("all");
   const [priceFilter, setPriceFilter] = useState<PriceFilterId>("all");
   const [weightFilter, setWeightFilter] = useState<WeightFilterId>("all");
+  const [heroSlideIndex, setHeroSlideIndex] = useState(0);
+  const [quickAddedKey, setQuickAddedKey] = useState<string | null>(null);
+  const quickAddedTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (quickAddedTimerRef.current) {
+        window.clearTimeout(quickAddedTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleOneTapAdd = (
+    rangeSlug: string,
+    subcategoryId: string,
+    variantId: string,
+    source: "hero" | "card",
+    event: MouseEvent<HTMLButtonElement>
+  ) => {
+    event.preventDefault();
+    event.stopPropagation();
+    addItem(rangeSlug, subcategoryId, variantId, 1);
+    setQuickAddedKey(`${source}:${rangeSlug}:${subcategoryId}`);
+    if (quickAddedTimerRef.current) {
+      window.clearTimeout(quickAddedTimerRef.current);
+    }
+    quickAddedTimerRef.current = window.setTimeout(() => {
+      setQuickAddedKey(null);
+    }, 3200);
+  };
+
+  const heroSpotlightItems = useMemo(() => {
+    const config =
+      HERO_SLIDE_SPOTLIGHTS[heroSlideIndex % HERO_SLIDE_SPOTLIGHTS.length] ??
+      HERO_SLIDE_SPOTLIGHTS[0];
+    return config
+      .map((item) => {
+        const range = findRange(item.rangeSlug) ?? ranges[0];
+        if (!range) return null;
+        const subcategory =
+          range.subcategories.find((sub) => sub.id === item.subcategoryId) ??
+          range.subcategories[0];
+        if (!subcategory || subcategory.variants.length === 0) return null;
+        const starterVariant = subcategory.variants.reduce((best, curr) =>
+          curr.price < best.price ? curr : best
+        );
+        return {
+          range,
+          subcategory,
+          minPrice: getSubcategoryMinPrice(subcategory),
+          starterVariantId: starterVariant.id,
+        };
+      })
+      .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+  }, [heroSlideIndex, findRange, ranges]);
 
   const hasActiveFilters = priceFilter !== "all" || weightFilter !== "all";
 
@@ -97,6 +177,8 @@ export default function Home() {
 
   const announcementText =
     lang === "ar" ? storeSettings.announcementAr : storeSettings.announcementEn;
+
+  const primaryHeroEntry = heroSpotlightItems[0];
 
   return (
     <div className="site-shell">
@@ -130,7 +212,108 @@ export default function Home() {
               loading="eager"
               showControls={false}
               intervalMs={4600}
+              onSlideChange={setHeroSlideIndex}
             />
+
+            <button
+              type="button"
+              className="hero-cart-fab"
+              onClick={() => {
+                if (totalCount > 0) {
+                  openCart();
+                } else if (primaryHeroEntry) {
+                  openQuickAdd(
+                    primaryHeroEntry.range,
+                    primaryHeroEntry.subcategory.id
+                  );
+                }
+              }}
+              aria-label={t.hero.cartShortcutAria}
+              data-testid="hero-cart-btn"
+            >
+              <ShoppingCart size={18} aria-hidden="true" />
+              {totalCount > 0 && (
+                <span className="hero-cart-badge tabular-nums">
+                  {totalCount}
+                </span>
+              )}
+            </button>
+
+            {heroSpotlightItems.length > 0 && (
+              <div
+                className="hero-slide-spotlight"
+                data-testid="hero-slide-spotlight"
+              >
+                <div className="hero-spotlight-top">
+                  <span className="hero-spotlight-label">
+                    {t.hero.featuredInPhoto}
+                  </span>
+                  {quickAddedKey?.startsWith("hero:") ? (
+                    <button
+                      type="button"
+                      className="hero-spotlight-checkout"
+                      onClick={openCart}
+                    >
+                      <span>{t.hero.checkoutNowLabel}</span>
+                      <ArrowRight size={13} className="rtl-flip" />
+                    </button>
+                  ) : (
+                    <span className="hero-slide-counter tabular-nums">
+                      0{(heroSlideIndex % HERO_IMAGES.length) + 1} / 0
+                      {HERO_IMAGES.length}
+                    </span>
+                  )}
+                </div>
+
+                <div className="hero-spotlight-items">
+                  {heroSpotlightItems.map((entry) => {
+                    const itemKey = `hero:${entry.range.slug}:${entry.subcategory.id}`;
+                    const isAdded = quickAddedKey === itemKey;
+                    return (
+                      <div key={itemKey} className="hero-spotlight-chip">
+                        <button
+                          type="button"
+                          className="hero-spotlight-info"
+                          onClick={() =>
+                            openQuickAdd(entry.range, entry.subcategory.id)
+                          }
+                        >
+                          <strong>{entry.subcategory[lang].name}</strong>
+                          <span className="tabular-nums">
+                            {t.rangeSection.fromPricePrefix}{" "}
+                            {formatPrice(entry.minPrice, lang)}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          className={
+                            isAdded
+                              ? "hero-spotlight-cart is-added"
+                              : "hero-spotlight-cart"
+                          }
+                          onClick={(e) =>
+                            handleOneTapAdd(
+                              entry.range.slug,
+                              entry.subcategory.id,
+                              entry.starterVariantId,
+                              "hero",
+                              e
+                            )
+                          }
+                          aria-label={`${t.hero.slideCartBtnAria}: ${entry.subcategory[lang].name}`}
+                        >
+                          {isAdded ? (
+                            <Check size={14} aria-hidden="true" />
+                          ) : (
+                            <ShoppingCart size={14} aria-hidden="true" />
+                          )}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         </section>
 
@@ -326,36 +509,116 @@ export default function Home() {
               {ranges.map((range) => {
                 const copy = getRangeCopy(range, lang);
                 const minPrice = getRangeMinPrice(range);
+                const maxPrice = getRangeMaxPrice(range);
+                const hasRecentCardAdd = quickAddedKey?.startsWith(
+                  `card:${range.slug}:`
+                );
                 return (
                   <article
                     key={range.slug}
                     className={`range-card range-card-${range.tone}`}
                   >
-                    <Link
-                      href={`/products/${range.slug}`}
-                      className="range-card-link"
-                    >
-                      <div className="range-image-wrap">
+                    <div className="range-media-shell">
+                      <Link
+                        href={`/products/${range.slug}`}
+                        className="range-image-wrap"
+                      >
                         <DynamicImageSlider
                           images={getRangeImages(range)}
                           alt={copy.imageAlt}
                           loading="lazy"
                         />
                         <span className="range-arrow" aria-hidden="true">
-                          <ArrowUpRight size={18} className="rtl-flip" />
+                          <ArrowUpRight size={17} className="rtl-flip" />
                         </span>
-                      </div>
-                      <div className="range-card-copy">
-                        <span className="range-meta tabular-nums">
-                          {range.subcategories.length}{" "}
-                          {t.rangeSection.varietiesCountSuffix} ·{" "}
-                          {t.rangeSection.fromPricePrefix}{" "}
-                          {formatPrice(minPrice, lang)}
-                        </span>
+                        <div className="range-image-overlay">
+                          <strong className="range-image-price tabular-nums">
+                            {formatPriceRange(minPrice, maxPrice, lang)}
+                          </strong>
+                          <span className="range-image-meta tabular-nums">
+                            {range.subcategories.length}{" "}
+                            {t.rangeSection.varietiesCountSuffix}
+                          </span>
+                        </div>
+                      </Link>
+                      <button
+                        type="button"
+                        className="range-image-cart-btn"
+                        onClick={() => openQuickAdd(range)}
+                        aria-label={`${t.rangeSection.pickSizeAria}: ${copy.title}`}
+                        data-testid={`range-cart-btn-${range.slug}`}
+                      >
+                        <ShoppingCart size={16} aria-hidden="true" />
+                      </button>
+                    </div>
+
+                    <div className="range-card-copy">
+                      <Link
+                        href={`/products/${range.slug}`}
+                        className="range-title-link"
+                      >
                         <h3>{copy.title}</h3>
-                        <p>{copy.summary}</p>
-                      </div>
-                    </Link>
+                      </Link>
+                      <p>{copy.summary}</p>
+
+                      {range.subcategories.length > 0 && (
+                        <ul className="range-price-list">
+                          {range.subcategories.map((sub) => {
+                            const starter =
+                              sub.variants.reduce((best, curr) =>
+                                curr.price < best.price ? curr : best
+                              ) ?? sub.variants[0];
+                            if (!starter) return null;
+                            const rowKey = `card:${range.slug}:${sub.id}`;
+                            const isSubAdded = quickAddedKey === rowKey;
+                            return (
+                              <li key={sub.id} className="range-price-row">
+                                <button
+                                  type="button"
+                                  className="range-price-trigger"
+                                  onClick={() => openQuickAdd(range, sub.id)}
+                                >
+                                  <span className="range-price-name">
+                                    {sub[lang].name}
+                                  </span>
+                                  <span className="range-price-val tabular-nums">
+                                    {starter[lang]} ·{" "}
+                                    <strong>
+                                      {formatPrice(starter.price, lang)}
+                                    </strong>
+                                  </span>
+                                </button>
+                                <button
+                                  type="button"
+                                  className={
+                                    isSubAdded
+                                      ? "range-price-add is-added"
+                                      : "range-price-add"
+                                  }
+                                  onClick={(e) =>
+                                    handleOneTapAdd(
+                                      range.slug,
+                                      sub.id,
+                                      starter.id,
+                                      "card",
+                                      e
+                                    )
+                                  }
+                                  aria-label={`${t.rangeSection.oneTapAddAria}: ${sub[lang].name}`}
+                                >
+                                  {isSubAdded ? (
+                                    <Check size={13} aria-hidden="true" />
+                                  ) : (
+                                    <ShoppingCart size={13} aria-hidden="true" />
+                                  )}
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </div>
+
                     <div className="range-card-actions">
                       <button
                         type="button"
@@ -363,15 +626,26 @@ export default function Home() {
                         onClick={() => openQuickAdd(range)}
                       >
                         <ShoppingBag size={14} aria-hidden="true" />
-                        <span>{t.rangeSection.quickAdd}</span>
+                        <span>{t.rangeSection.quickOrderCta}</span>
                       </button>
-                      <Link
-                        href={`/products/${range.slug}`}
-                        className="range-explore-link"
-                      >
-                        <span>{t.rangeSection.viewCategory}</span>
-                        <ArrowRight size={13} className="rtl-flip" />
-                      </Link>
+                      {hasRecentCardAdd ? (
+                        <button
+                          type="button"
+                          className="button button-dark range-checkout-now"
+                          onClick={openCart}
+                        >
+                          <span>{t.hero.checkoutNowLabel}</span>
+                          <ArrowRight size={13} className="rtl-flip" />
+                        </button>
+                      ) : (
+                        <Link
+                          href={`/products/${range.slug}`}
+                          className="range-explore-link"
+                        >
+                          <span>{t.rangeSection.viewCategory}</span>
+                          <ArrowRight size={13} className="rtl-flip" />
+                        </Link>
+                      )}
                     </div>
                   </article>
                 );

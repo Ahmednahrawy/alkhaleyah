@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /alkhaleyah/
+Disallow: /alkhaleyah/admin
+Disallow: /admin
+
+Sitemap: https://ais-dev-7wahzb6kg7n5yydjqtqqy2-221640038113.europe-west2.run.app/alkhaleyah/sitemap.xml

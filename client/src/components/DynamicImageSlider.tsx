@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type MouseEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { ChevronLeft, ChevronRight, Leaf } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { translations } from "@/lib/i18n";
@@ -10,6 +10,7 @@ export function DynamicImageSlider({
   className = "",
   intervalMs = 3800,
   showControls = true,
+  onSlideChange,
 }: {
   images: string[];
   alt: string;
@@ -17,15 +18,24 @@ export function DynamicImageSlider({
   className?: string;
   intervalMs?: number;
   showControls?: boolean;
+  onSlideChange?: (index: number) => void;
 }) {
   const { lang } = useLanguage();
   const a = translations[lang].admin.catalog;
 
   const imagesKey = images.join("|");
+  const rootRef = useRef<HTMLDivElement>(null);
+  const onSlideChangeRef = useRef(onSlideChange);
+  onSlideChangeRef.current = onSlideChange;
+
   const [failedUrls, setFailedUrls] = useState<string[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
+  const [isInViewport, setIsInViewport] = useState(true);
+  const [isPageVisible, setIsPageVisible] = useState(() =>
+    typeof document !== "undefined" ? !document.hidden : true
+  );
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
   useEffect(() => {
@@ -44,6 +54,38 @@ export function DynamicImageSlider({
     return () => media.removeEventListener("change", onChange);
   }, []);
 
+  useEffect(() => {
+    const node = rootRef.current;
+    if (
+      !node ||
+      typeof window === "undefined" ||
+      typeof IntersectionObserver === "undefined"
+    ) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) {
+          setIsInViewport(entry.isIntersecting);
+        }
+      },
+      { threshold: 0.05 }
+    );
+    observer.observe(node);
+
+    const onVisibility = () => {
+      setIsPageVisible(!document.hidden);
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [imagesKey]);
+
   const activeImages = useMemo(() => {
     const failedSet = new Set(failedUrls);
     return images.filter((src) => Boolean(src) && !failedSet.has(src));
@@ -53,10 +95,16 @@ export function DynamicImageSlider({
     activeImages.length > 0 ? activeIndex % activeImages.length : 0;
 
   useEffect(() => {
+    onSlideChangeRef.current?.(safeIndex);
+  }, [safeIndex]);
+
+  useEffect(() => {
     if (
       activeImages.length <= 1 ||
       isHovered ||
       isFocused ||
+      !isInViewport ||
+      !isPageVisible ||
       prefersReducedMotion
     ) {
       return;
@@ -67,7 +115,15 @@ export function DynamicImageSlider({
     }, intervalMs);
 
     return () => window.clearInterval(timer);
-  }, [activeImages.length, isHovered, isFocused, prefersReducedMotion, intervalMs]);
+  }, [
+    activeImages.length,
+    isHovered,
+    isFocused,
+    isInViewport,
+    isPageVisible,
+    prefersReducedMotion,
+    intervalMs,
+  ]);
 
   const handleStep = (delta: number, e: MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
@@ -91,7 +147,7 @@ export function DynamicImageSlider({
 
   if (activeImages.length === 0) {
     return (
-      <div className={`${rootClassName} is-empty`}>
+      <div ref={rootRef} className={`${rootClassName} is-empty`}>
         <div className="dynamic-slider-fallback" aria-hidden="true">
           <Leaf size={26} />
         </div>
@@ -103,6 +159,7 @@ export function DynamicImageSlider({
 
   return (
     <div
+      ref={rootRef}
       className={rootClassName}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}

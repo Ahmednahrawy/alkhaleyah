@@ -679,6 +679,26 @@ export function getRangeMinPrice(range: ProductRange): number {
   );
 }
 
+export function getRangeMaxPrice(range: ProductRange): number {
+  return Math.max(
+    ...range.subcategories.flatMap((sub) => sub.variants.map((v) => v.price))
+  );
+}
+
+export function formatPriceRange(
+  min: number,
+  max: number,
+  lang: Language
+): string {
+  if (min >= max) return formatPrice(min, lang);
+  const locale = lang === "ar" ? "ar-EG" : "en-US";
+  const minStr = min.toLocaleString(locale);
+  const maxStr = max.toLocaleString(locale);
+  return lang === "ar"
+    ? `${minStr} – ${maxStr} ج.م`
+    : `${minStr} – ${maxStr} EGP`;
+}
+
 export type PriceFilterId =
   | "all"
   | "under-250"

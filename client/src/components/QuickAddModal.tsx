@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   Check,
@@ -22,6 +22,7 @@ import {
   getSubcategoryMinPrice,
 } from "@/lib/catalog";
 import { translations } from "@/lib/i18n";
+import { useFocusTrap } from "@/lib/useFocusTrap";
 
 export function QuickAddModal() {
   const { lang } = useLanguage();
@@ -36,6 +37,7 @@ export function QuickAddModal() {
   const [selectedVariantId, setSelectedVariantId] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [justAdded, setJustAdded] = useState(false);
+  const modalRef = useRef<HTMLDivElement>(null);
 
   const range = quickAddTarget
     ? (findRange(quickAddTarget.range.slug) ?? quickAddTarget.range)
@@ -54,21 +56,7 @@ export function QuickAddModal() {
     setJustAdded(false);
   }, [range, initialSubId]);
 
-  useEffect(() => {
-    if (!range) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        closeQuickAdd();
-      }
-    };
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [range, closeQuickAdd]);
+  useFocusTrap(Boolean(range), modalRef, closeQuickAdd);
 
   if (!range) return null;
 
@@ -104,6 +92,13 @@ export function QuickAddModal() {
     setJustAdded(true);
   };
 
+  const handleOrderNow = () => {
+    if (!currentSub || !currentVariant) return;
+    addItem(range.slug, currentSub.id, currentVariant.id, quantity);
+    closeQuickAdd();
+    openCart();
+  };
+
   const handleViewCart = () => {
     closeQuickAdd();
     openCart();
@@ -117,6 +112,8 @@ export function QuickAddModal() {
       }}
     >
       <div
+        ref={modalRef}
+        tabIndex={-1}
         className="quick-add-modal"
         role="dialog"
         aria-modal="true"
@@ -268,32 +265,43 @@ export function QuickAddModal() {
         </div>
 
         <div className="quick-add-foot">
-          <button
-            type="button"
-            className="button button-dark quick-add-submit"
-            onClick={handleAdd}
-          >
-            {justAdded ? <Check size={16} /> : <ShoppingBag size={16} />}
-            <span>{justAdded ? q.addedToCart : q.addToCart}</span>
-          </button>
-          {justAdded ? (
+          <div className="quick-add-foot-actions">
             <button
               type="button"
-              className="button button-accent"
-              onClick={handleViewCart}
+              className="button button-dark quick-add-submit"
+              onClick={handleOrderNow}
+              data-testid="quick-add-order-now"
             >
-              <ShoppingBag size={15} />
-              <span>{q.viewCart}</span>
+              <span>{q.orderNow}</span>
+              <ArrowRight size={15} className="rtl-flip" />
             </button>
-          ) : (
-            <Link
-              href={`/products/${range.slug}`}
-              className="text-link"
-              onClick={closeQuickAdd}
-            >
-              {q.viewFullRange} <ArrowRight size={14} className="rtl-flip" />
-            </Link>
-          )}
+            {justAdded ? (
+              <button
+                type="button"
+                className="button button-accent quick-add-submit"
+                onClick={handleViewCart}
+              >
+                <Check size={15} />
+                <span>{q.viewCart}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="button quick-add-secondary-btn"
+                onClick={handleAdd}
+              >
+                <ShoppingBag size={15} />
+                <span>{q.addToCart}</span>
+              </button>
+            )}
+          </div>
+          <Link
+            href={`/products/${range.slug}`}
+            className="text-link"
+            onClick={closeQuickAdd}
+          >
+            {q.viewFullRange} <ArrowRight size={14} className="rtl-flip" />
+          </Link>
         </div>
       </div>
     </div>
